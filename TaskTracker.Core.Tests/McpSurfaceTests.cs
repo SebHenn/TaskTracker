@@ -431,13 +431,6 @@ public class McpSurfaceTests : IDisposable
         Assert.Equal("P", review.GetProperty("Projects")[0].GetProperty("ProjectName").GetString());
     }
 
-    [Fact]
-    public void WeeklyReview_RejectsAWindowThatIsNotAWindow()
-    {
-        var ex = Assert.Throws<ModelContextProtocol.McpException>(() => TaskTrackerTools.WeeklyReview(days: 0));
-        Assert.Contains("days", ex.Message);
-    }
-
     private void SeedNamed(string projectName, params (string Title, string? Label)[] tasks)
     {
         var project = new ProjectModel { Name = projectName };

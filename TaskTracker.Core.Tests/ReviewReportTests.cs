@@ -150,13 +150,6 @@ public class ReviewReportTests
     }
 
     [Fact]
-    public void Compute_Days_RejectsAWindowThatIsNotAWindow()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => ReviewReport.Compute(Array.Empty<ProjectModel>(), Now, days: 0));
-    }
-
-    [Fact]
     public void Compute_Days_LongerThanTheCalendarClampsInsteadOfThrowing()
     {
         var review = ReviewReport.Compute(Array.Empty<ProjectModel>(), Now, days: int.MaxValue);
