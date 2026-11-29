@@ -258,7 +258,7 @@ public static partial class TaskTrackerTools
                 Priority = priority == null ? TaskPriority.Medium : ParsePriority(priority),
                 CreatedAtUtc = DateTime.UtcNow,
             };
-            foreach (var label in labels ?? Array.Empty<string>())
+            foreach (var label in LabelParser.Normalize(labels))
                 created.Labels.Add(label);
             project.Tasks.Add(created);
             project.MoveTaskToColumn(created, column == null ? project.FirstColumn! : FindColumn(project, column));
@@ -308,7 +308,7 @@ public static partial class TaskTrackerTools
             if (labels != null)
             {
                 task.Labels.Clear();
-                foreach (var label in labels)
+                foreach (var label in LabelParser.Normalize(labels))
                     task.Labels.Add(label);
             }
             updated = task;
@@ -382,7 +382,7 @@ public static partial class TaskTrackerTools
                     Priority = priority == null ? TaskPriority.Medium : ParsePriority(priority),
                     CreatedAtUtc = DateTime.UtcNow,
                 };
-                foreach (var label in labels ?? Array.Empty<string>())
+                foreach (var label in LabelParser.Normalize(labels))
                     task.Labels.Add(label);
                 project.Tasks.Add(task);
                 project.MoveTaskToColumn(task, targetColumn);

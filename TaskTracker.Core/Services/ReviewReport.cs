@@ -32,8 +32,8 @@ namespace TaskTracker.Core.Services
         /// When set, every count and title below is measured over only the tasks carrying
         /// it, and a project is listed if it has any such task at all. This is the one
         /// report that crosses projects, so a label is the only way to ask about an effort
-        /// whose set of boards is not known in advance. Matched case-insensitively, the
-        /// same rule <see cref="BoardFilter"/> uses.
+        /// whose set of boards is not known in advance. Matched by
+        /// <see cref="LabelParser.Has"/>, the rule the board and search filter with too.
         /// </param>
         /// <param name="days">Length of the window ending at <paramref name="nowUtc"/>.</param>
         public static WeeklyReviewResult Compute(
@@ -56,7 +56,7 @@ namespace TaskTracker.Core.Services
             {
                 var tasks = scoped == null
                     ? project.Tasks.ToList()
-                    : project.Tasks.Where(t => t.Labels.Contains(scoped, StringComparer.OrdinalIgnoreCase)).ToList();
+                    : project.Tasks.Where(t => LabelParser.Has(t.Labels, scoped)).ToList();
 
                 var completed = tasks
                     .Where(t => t.CompletedAtUtc >= from && t.CompletedAtUtc <= to)

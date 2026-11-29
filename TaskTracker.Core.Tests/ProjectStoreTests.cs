@@ -359,4 +359,25 @@ public class ProjectStoreTests : IDisposable
         Assert.False(task.IsRecurring);
         Assert.Equal(1, task.RecurrenceInterval);
     }
+
+    [Fact]
+    public void Load_CleansLabelsSavedBeforeEveryPathNormalizedThem()
+    {
+        // The MCP tools stored labels as typed, so existing files can hold "cartographer "
+        // next to "Cartographer", and no filter matches the spaced one.
+        var json = $$"""
+        {
+          "version": 2,
+          "revision": "{{Guid.NewGuid()}}",
+          "projects": [
+            { "Name": "P", "Tasks": [ { "Id": "{{Guid.NewGuid()}}", "Title": "T", "Labels": [ "cartographer ", " ", "Cartographer" ] } ] }
+          ]
+        }
+        """;
+        File.WriteAllText(Path.Combine(_dir, "Save.json"), json);
+
+        var task = NewStore().Load().Projects[0].Tasks[0];
+
+        Assert.Equal(new[] { "cartographer" }, task.Labels);
+    }
 }
