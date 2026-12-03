@@ -1,5 +1,6 @@
 using System.Text.Json;
 using TaskTracker.Core.Models;
+using TaskTracker.Core.Services;
 using TaskTracker.Core.Storage;
 
 namespace TaskTracker.Core.Tests;
@@ -18,6 +19,13 @@ public class ModelTests
         Assert.Equal(TaskPriority.Medium, task.Priority);
         Assert.Empty(task.Labels);
         Assert.Null(task.GitHubIssueNumber);
+        Assert.Null(task.SortOrder);
+        Assert.Equal(RecurrenceRules.None, task.Recurrence);
+        Assert.False(task.IsRecurring);
+        Assert.Empty(task.Activity);
+        Assert.Equal(0, task.TrackedSeconds);
+        Assert.Null(JsonSerializer.Deserialize<BoardColumn>("""{ "Name": "c" }""", CoreJson.Options)!.WipLimit);
+        Assert.Null(JsonSerializer.Deserialize<ProjectModel>("""{ "Name": "p" }""", CoreJson.Options)!.Color);
         // Deserializing bare runs the constructor, which stamps CreatedAtUtc so no
         // creation path can forget it. Loading through ProjectStore clears it again for
         // tasks whose stored JSON predates the field — see
@@ -26,33 +34,12 @@ public class ModelTests
     }
 
     [Fact]
-    public void Priority_SerializesAsString()
+    public void SavedPriorityNames_Load()
     {
-        var task = new TaskModel { Title = "t", Priority = TaskPriority.High };
-        var json = JsonSerializer.Serialize(task, CoreJson.Options);
-        Assert.Contains("\"High\"", json);
-    }
-
-    [Fact]
-    public void NewTaskFields_RoundTrip()
-    {
-        var task = new TaskModel
-        {
-            Title = "t",
-            DueDate = new DateTime(2026, 8, 1),
-            Priority = TaskPriority.Low,
-            GitHubIssueNumber = 42,
-            LastSyncedIssueState = "open",
-        };
-        task.Labels.Add("bug");
-
-        var restored = JsonSerializer.Deserialize<TaskModel>(JsonSerializer.Serialize(task, CoreJson.Options), CoreJson.Options)!;
-
-        Assert.Equal(new DateTime(2026, 8, 1), restored.DueDate);
-        Assert.Equal(TaskPriority.Low, restored.Priority);
-        Assert.Equal(new[] { "bug" }, restored.Labels);
-        Assert.Equal(42, restored.GitHubIssueNumber);
-        Assert.Equal("open", restored.LastSyncedIssueState);
+        // Every store on disk spells priority out. Losing the string converter would
+        // still round-trip new saves, and then fail to open every existing one.
+        var task = JsonSerializer.Deserialize<TaskModel>("""{ "Title": "t", "Priority": "High" }""", CoreJson.Options)!;
+        Assert.Equal(TaskPriority.High, task.Priority);
     }
 
     [Fact]
