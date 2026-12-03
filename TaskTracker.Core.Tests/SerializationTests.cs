@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.Text.Json;
+﻿using System.Text.Json;
 using TaskTracker.Core.Models;
 using TaskTracker.Core.Storage;
 
@@ -8,41 +7,10 @@ namespace TaskTracker.Core.Tests;
 public class SerializationTests
 {
     [Fact]
-    public void ProjectWithTasks_RoundTrips()
-    {
-        var project = new ProjectModel
-        {
-            Name = "My Project",
-            Description = "A description",
-            IsFavourite = true,
-            Tasks = new ObservableCollection<TaskModel>
-            {
-                new() { Title = "Task 1", Description = "First", IsDone = false },
-                new() { Title = "Task 2", Description = "Second", IsDone = true },
-            },
-        };
-
-        var json = JsonSerializer.Serialize(project);
-        var restored = JsonSerializer.Deserialize<ProjectModel>(json);
-
-        Assert.NotNull(restored);
-        Assert.Equal(project.Id, restored.Id);
-        Assert.Equal("My Project", restored.Name);
-        Assert.Equal("A description", restored.Description);
-        Assert.True(restored.IsFavourite);
-        Assert.Equal(2, restored.Tasks.Count);
-        Assert.Equal(project.Tasks[0].Id, restored.Tasks[0].Id);
-        Assert.Equal("Task 1", restored.Tasks[0].Title);
-        Assert.False(restored.Tasks[0].IsDone);
-        Assert.True(restored.Tasks[1].IsDone);
-    }
-
-    [Fact]
     public void WholeStore_RoundTripsThroughTheSaveFormat()
     {
-        // The single previous test covered a project and two bare tasks. Everything else
-        // the store holds went unchecked, so a field could stop persisting without one
-        // assertion noticing.
+        // Every field the store holds, in one save and load, so a field that stops
+        // persisting fails here rather than in someone's board after a restart.
         var project = new ProjectModel
         {
             Name = "Full",
@@ -98,6 +66,9 @@ public class SerializationTests
         var t = p.Tasks.Single();
 
         Assert.Equal(project.Id, p.Id);
+        Assert.Equal("Full", p.Name);
+        Assert.Equal("Everything", p.Description);
+        Assert.True(p.IsFavourite);
         Assert.Equal("#4C8DFF", p.Color);
         Assert.True(p.IsArchived);
         Assert.Equal(project.ArchivedAtUtc, p.ArchivedAtUtc);
@@ -109,6 +80,10 @@ public class SerializationTests
         Assert.Equal(3, p.Columns[1].WipLimit);
         Assert.True(p.Columns[2].IsDoneColumn);
 
+        Assert.Equal(task.Id, t.Id);
+        Assert.Equal("Everything task", t.Title);
+        Assert.Equal("Body", t.Description);
+        Assert.Equal(new DateTime(2026, 6, 1), t.DueDate);
         Assert.Equal(TaskPriority.High, t.Priority);
         Assert.Equal(task.CreatedAtUtc, t.CreatedAtUtc);
         Assert.Equal(RecurrenceRules.Weekly, t.Recurrence);

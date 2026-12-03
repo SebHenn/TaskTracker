@@ -1,4 +1,3 @@
-using System.Text.Json;
 using TaskTracker.Core.Models;
 using TaskTracker.Core.Services;
 using TaskTracker.Core.Storage;
@@ -174,37 +173,4 @@ public class RecurrenceAndLaneSortTests
         Assert.Equal(new[] { "manual-1", "manual-2", "auto-high", "auto-low" }, sorted.Select(t => t.Title));
     }
 
-    [Fact]
-    public void NewFields_RoundTrip_AndLegacyJsonDefaults()
-    {
-        var task = new TaskModel
-        {
-            Title = "t",
-            SortOrder = 3.5,
-            Recurrence = RecurrenceRules.Weekly,
-            RecurrenceInterval = 2,
-            TrackedSeconds = 90,
-        };
-        task.Activity.Add(new ActivityEntry { Text = "note" });
-
-        var restored = JsonSerializer.Deserialize<TaskModel>(
-            JsonSerializer.Serialize(task, CoreJson.Options), CoreJson.Options)!;
-        Assert.Equal(3.5, restored.SortOrder);
-        Assert.Equal(RecurrenceRules.Weekly, restored.Recurrence);
-        Assert.Equal(2, restored.RecurrenceInterval);
-        Assert.Equal(90, restored.TrackedSeconds);
-        Assert.Equal("note", Assert.Single(restored.Activity).Text);
-
-        var legacy = JsonSerializer.Deserialize<TaskModel>("""{ "Title": "old" }""", CoreJson.Options)!;
-        Assert.Null(legacy.SortOrder);
-        Assert.Equal(RecurrenceRules.None, legacy.Recurrence);
-        Assert.False(legacy.IsRecurring);
-        Assert.Empty(legacy.Activity);
-        Assert.Equal(0, legacy.TrackedSeconds);
-
-        var column = JsonSerializer.Deserialize<BoardColumn>("""{ "Name": "c" }""", CoreJson.Options)!;
-        Assert.Null(column.WipLimit);
-        var project = JsonSerializer.Deserialize<ProjectModel>("""{ "Name": "p" }""", CoreJson.Options)!;
-        Assert.Null(project.Color);
-    }
 }

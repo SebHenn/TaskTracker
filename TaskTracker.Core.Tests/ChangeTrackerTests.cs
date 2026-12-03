@@ -57,12 +57,34 @@ public class ChangeTrackerTests
         task.SubTasks[0].IsDone = true;
         Assert.True(h.Since(mark) > 0);
 
+        // The task only forwards checklist progress, so a renamed step is seen by the
+        // tracker's own subscription or not at all.
+        mark = h.Count;
+        task.SubTasks[0].Title = "renamed step";
+        Assert.True(h.Since(mark) > 0);
+
+        var prefilled = new TaskModel { Title = "arrives with a checklist" };
+        prefilled.SubTasks.Add(new SubTaskModel { Title = "existing" });
+        project.Tasks.Add(prefilled);
+        mark = h.Count;
+        prefilled.SubTasks[0].Title = "renamed";
+        Assert.True(h.Since(mark) > 0);
+
         mark = h.Count;
         task.Activity.Add(new ActivityEntry { Text = "note" });
         Assert.True(h.Since(mark) > 0);
 
         mark = h.Count;
         project.Columns[0].Name = "Renamed column";
+        Assert.True(h.Since(mark) > 0);
+
+        var column = new BoardColumn { Name = "Review" };
+        mark = h.Count;
+        project.Columns.Add(column);
+        Assert.True(h.Since(mark) > 0);
+
+        mark = h.Count;
+        column.Name = "QA";
         Assert.True(h.Since(mark) > 0);
 
         mark = h.Count;
@@ -100,7 +122,10 @@ public class ChangeTrackerTests
 
         var mark = h.Count;
         task.Title = "renamed after replace";
+        Assert.True(h.Since(mark) > 0);
 
+        mark = h.Count;
+        project.Tasks.Add(new TaskModel { Title = "added after replace" });
         Assert.True(h.Since(mark) > 0);
     }
 
@@ -110,6 +135,7 @@ public class ChangeTrackerTests
         using var h = new Harness();
         var project = NewProject();
         var task = new TaskModel { Title = "t" };
+        task.SubTasks.Add(new SubTaskModel { Title = "step" });
         project.Tasks.Add(task);
         h.Projects.Add(project);
 
@@ -117,8 +143,14 @@ public class ChangeTrackerTests
 
         var mark = h.Count;
         project.Name = "renamed";
+        project.Tasks.Add(new TaskModel { Title = "added" });
+        project.Columns[0].Name = "renamed";
+        project.Columns.Add(new BoardColumn { Name = "added" });
+        project.Trash.Add(new TrashedTask { Task = new TaskModel { Title = "gone" } });
         task.Title = "renamed";
-        task.SubTasks.Add(new SubTaskModel { Title = "step" });
+        task.SubTasks[0].Title = "renamed";
+        task.SubTasks.Add(new SubTaskModel { Title = "added" });
+        task.Activity.Add(new ActivityEntry { Text = "note" });
         h.Projects.Add(NewProject());
 
         Assert.Equal(0, h.Since(mark));
@@ -153,15 +185,23 @@ public class ChangeTrackerTests
     {
         // Undoing a project delete puts the same instance back. If that re-subscribed,
         // every later edit would raise Changed twice and autosave would do double work.
+        // Moving a task out and back, or undoing its delete, does the same to a task.
         using var h = new Harness();
         var project = NewProject();
+        var task = new TaskModel { Title = "t" };
+        project.Tasks.Add(task);
         h.Projects.Add(project);
         h.Projects.Remove(project);
         h.Projects.Add(project);
+        project.Tasks.Remove(task);
+        project.Tasks.Add(task);
 
         var mark = h.Count;
         project.Name = "renamed";
+        Assert.Equal(1, h.Since(mark));
 
+        mark = h.Count;
+        task.Title = "renamed";
         Assert.Equal(1, h.Since(mark));
     }
 
@@ -178,19 +218,34 @@ public class ChangeTrackerTests
     }
 
     [Fact]
-    public void AttachTwiceDoesNotDoubleCount()
+    public void AttachTwice_CountsEveryEditExactlyOnce()
     {
         // Re-attaching has to detach first, or every mutation raises Changed twice and
-        // the debounce does twice the work for nothing.
+        // the debounce does twice the work for nothing. And it has to forget what it
+        // tracked, or the second attach skips models it thinks it already hooks, and
+        // edits to them stop autosaving without any error.
         using var h = new Harness();
         var project = NewProject();
+        var task = new TaskModel { Title = "t" };
+        task.SubTasks.Add(new SubTaskModel { Title = "step" });
+        project.Tasks.Add(task);
         h.Projects.Add(project);
 
         h.Tracker.Attach(h.Projects);
 
-        var mark = h.Count;
-        project.Name = "renamed";
-
-        Assert.Equal(1, h.Since(mark));
+        var edits = new (string What, Action Edit)[]
+        {
+            ("project renamed", () => project.Name = "renamed"),
+            ("task renamed", () => task.Title = "renamed"),
+            ("column renamed", () => project.Columns[0].Name = "renamed"),
+            ("step renamed", () => task.SubTasks[0].Title = "renamed"),
+            ("project added", () => h.Projects.Add(NewProject())),
+        };
+        foreach (var (what, edit) in edits)
+        {
+            var mark = h.Count;
+            edit();
+            Assert.True(h.Since(mark) == 1, $"{what}: Changed raised {h.Since(mark)} times, expected once.");
+        }
     }
 }
