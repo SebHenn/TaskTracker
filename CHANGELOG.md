@@ -78,6 +78,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   background sync imported (or how many arrived). Clicking it opens the affected project. Only
   background syncs notify; a sync you started reports into the board you are already looking at.
 - Test coverage for the MCP handlers, which had none despite the documentation claiming otherwise.
+- **MCP `weekly_review` can review one effort** instead of everything: `label` scopes every count to
+  the tasks carrying it and lists only the boards that have one, even boards quiet that week, and
+  `days` widens the window past 7.
 
 ### Fixed
 
@@ -113,6 +116,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   recoverable.
 - Starting minimised no longer overwrites the saved window placement on exit.
 - `actions/checkout` and `actions/setup-dotnet` bumped to v5; v4 forced the deprecated Node 20 runtime.
+- **A label typed with a stray space could never be found.** The MCP tools stored labels exactly as
+  given, so `"cartographer "` sat on a task where neither `weekly_review`, `list_tasks` nor search
+  would match it. Every write path now trims, drops blanks and removes case-insensitive duplicates
+  the way the app always did, labels already saved that way are cleaned on load, and the board,
+  search and review all match by the same rule.
 
 ## [1.0.0] - 2026-08-06
 

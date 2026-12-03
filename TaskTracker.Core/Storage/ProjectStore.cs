@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using TaskTracker.Core.Models;
+using TaskTracker.Core.Services;
 
 namespace TaskTracker.Core.Storage
 {
@@ -189,11 +190,14 @@ namespace TaskTracker.Core.Storage
         /// <summary>
         /// Enforces task-level invariants on every load path, alongside
         /// <see cref="NormalizeColumns(StoreData)"/>: an unrecognised recurrence string
-        /// becomes "none", and the interval is at least 1.
+        /// becomes "none", the interval is at least 1, and labels take the shape
+        /// <see cref="LabelParser.Normalize"/> gives them.
         ///
         /// Without this, a hand-edited or externally written recurrence value leaves the
         /// task reporting IsRecurring while Recurrence.SpawnNextIfRecurring refuses to
-        /// spawn — a recurring task that silently never recurs.
+        /// spawn — a recurring task that silently never recurs. Labels stored before every
+        /// write path normalized them (the MCP tools kept them as typed) carry stray spaces
+        /// that no filter would match.
         /// </summary>
         public static void NormalizeTasks(StoreData data)
         {
@@ -208,6 +212,14 @@ namespace TaskTracker.Core.Storage
                 task.Recurrence = RecurrenceRules.Normalize(task.Recurrence);
                 if (task.RecurrenceInterval < 1)
                     task.RecurrenceInterval = 1;
+
+                var labels = LabelParser.Normalize(task.Labels);
+                if (!labels.SequenceEqual(task.Labels))
+                {
+                    task.Labels.Clear();
+                    foreach (var label in labels)
+                        task.Labels.Add(label);
+                }
             }
         }
 

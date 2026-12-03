@@ -29,7 +29,7 @@ namespace TaskTracker.Core.Services
                 {
                     if (!includeDone && task.IsDone)
                         continue;
-                    if (label != null && !task.Labels.Contains(label, StringComparer.OrdinalIgnoreCase))
+                    if (!LabelParser.Has(task.Labels, label))
                         continue;
                     if (trimmed.Length > 0 && !Matches(task, trimmed))
                         continue;

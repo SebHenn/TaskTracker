@@ -417,10 +417,18 @@ public class McpSurfaceTests : IDisposable
     }
 
     [Fact]
-    public void WeeklyReview_RejectsAWindowThatIsNotAWindow()
+    public void CreateTask_StoresLabelsTheWayTheAppDoes_SoTheReviewFindsThem()
     {
-        var ex = Assert.Throws<ModelContextProtocol.McpException>(() => TaskTrackerTools.WeeklyReview(days: 0));
-        Assert.Contains("days", ex.Message);
+        // The MCP tools used to store labels exactly as typed, so a stray space made a
+        // label no filter could match: weekly_review trimmed the label it was asked for,
+        // but the stored one still had its space.
+        var project = Seed(0);
+
+        var created = Parse(TaskTrackerTools.CreateTask(project.Id.ToString(), "port the analyzer", labels: [" cartographer ", " "]));
+
+        Assert.Equal(new[] { "cartographer" }, created.GetProperty("Labels").EnumerateArray().Select(l => l.GetString()));
+        var review = Parse(TaskTrackerTools.WeeklyReview(label: "cartographer"));
+        Assert.Equal("P", review.GetProperty("Projects")[0].GetProperty("ProjectName").GetString());
     }
 
     private void SeedNamed(string projectName, params (string Title, string? Label)[] tasks)

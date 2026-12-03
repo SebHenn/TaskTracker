@@ -254,7 +254,7 @@ CI fails a pull request that changes the server or Core without bumping
 ## Verification status
 
 Core logic (storage, board projection, filtering, trash, bulk actions, sync,
-search, stats, agenda, cross-project moves, MCP handlers) is covered by 419
+search, stats, agenda, cross-project moves, MCP handlers) is covered by
 unit tests and runs on any OS.
 CI builds the whole solution on Linux, runs those tests, and gates on
 `dotnet format`.

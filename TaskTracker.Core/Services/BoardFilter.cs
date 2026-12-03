@@ -25,7 +25,8 @@ namespace TaskTracker.Core.Services
     /// parameters, so adding a dimension does not ripple through every call site, and
     /// so <see cref="IsActive"/> is something the UI can ask rather than re-derive.
     /// </summary>
-    /// <param name="Label">Null or empty matches every task. The "all labels" entry is
+    /// <param name="Label">Null or blank matches every task; otherwise matched by
+    /// <see cref="LabelParser.Has"/>. The "all labels" entry is
     /// a localized display string, so the caller maps it to null rather than Core
     /// knowing about display text.</param>
     public record BoardFilter(string? Label = null, DueFilter Due = DueFilter.Any, TaskPriority? Priority = null)
@@ -33,7 +34,7 @@ namespace TaskTracker.Core.Services
         public static readonly BoardFilter None = new();
 
         /// <summary>Whether anything is being hidden — drives "showing a subset" affordances.</summary>
-        public bool IsActive => !string.IsNullOrEmpty(Label) || Due != DueFilter.Any || Priority != null;
+        public bool IsActive => !string.IsNullOrWhiteSpace(Label) || Due != DueFilter.Any || Priority != null;
 
         /// <param name="today">
         /// Local calendar day the due buckets are measured against. Passed in rather than
@@ -44,7 +45,7 @@ namespace TaskTracker.Core.Services
         {
             ArgumentNullException.ThrowIfNull(task);
 
-            if (!string.IsNullOrEmpty(Label) && !task.Labels.Contains(Label, StringComparer.OrdinalIgnoreCase))
+            if (!LabelParser.Has(task.Labels, Label))
                 return false;
 
             if (Priority != null && task.Priority != Priority)
